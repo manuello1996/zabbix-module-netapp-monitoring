@@ -3,6 +3,9 @@
 namespace Modules\NetAppMonitoring\Includes;
 
 use API;
+use Modules\NetAppMonitoring\Includes\Common\LatestValues;
+
+require_once __DIR__.'/common/bootstrap.php';
 
 /** Read-only data access. Every entry point checks the current user's host scope. */
 class NetAppCollector {
@@ -94,7 +97,7 @@ class NetAppCollector {
 		if (!$items) {
 			return [];
 		}
-		$values = API::Item()->get([
+		$values = LatestValues::get([
 			'output' => ['itemid', 'lastvalue', 'lastclock'],
 			'hostids' => [$hostid], 'itemids' => array_keys($items)
 		]) ?: [];
@@ -227,7 +230,7 @@ class NetAppCollector {
 			foreach ($inventory['cluster_itemids'][$hostid] ?? [] as $itemid) { $clusterids[] = $itemid; }
 		}
 		// Read values only for the three cluster fields rendered by this table.
-		$cluster = $clusterids ? API::Item()->get([
+		$cluster = $clusterids ? LatestValues::get([
 			'output' => ['itemid', 'hostid', 'name', 'key_', 'units', 'state', 'error', 'status',
 				'value_type', 'lastvalue', 'lastclock'], 'hostids' => $hostids, 'itemids' => $clusterids,
 			'selectValueMap' => ['mappings']

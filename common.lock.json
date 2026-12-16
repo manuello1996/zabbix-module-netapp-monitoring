@@ -2,9 +2,10 @@
   "name": "zabbix-module-common",
   "version": "0.7.0",
   "source_commit": "b4db789c3326ea276359d0d55f749eaa7818440a",
-  "source_dirty": false,
-  "source_sha256": "128ccd4e4e94f19209902e7542cc35bb8e4b6d777d6ee4bf4185afae85eaf3b3",
+  "source_dirty": true,
+  "source_sha256": "b0b1119fa3fc97a06e3b8eca135aaa49c81315def04eb11bbab02063fa7c87b6",
   "files": {
+    "includes/common/LatestValues.php": "00a5f87a617aa2ccedd1dc2166dc7a9594c67b450f121e1e291a309c479d1802",
     "includes/common/Formatting.php": "4e98dcce9ddd6dad2bd9a41cb05949b2923fbaff25345149a11f93e6c4781b72",
     "includes/common/LocationHierarchy.php": "375948891676ed93968b0027fdae2d527249748a41c87764eca56815324b75dd",
     "includes/common/LocationRows.php": "e3e001c928f71b48619120b470afcb61232a809ebcd7c8f5d2826e7f4353c2f0",
@@ -24,7 +25,7 @@
     "assets/js/common.js": "1b160fd3dea4d428655aabf45a7aea3b9e829bda52573f5777968fa5d3d5e991",
     "assets/css/components.css": "1302064b1b3adf68e91bc9b49e092b1e4191b8eb7def56d077238ac7263a5393",
     "assets/js/components.js": "62ba4d95c1d4fb52e57cb9d10760f127c621f336efae57b4770b34927de9da09",
-    "tools/release.py": "18c6cef3513c5be76d86baf04b2afb4dd6379a2d4f683eca0ffcff8983f83cc5",
+    "tools/release.py": "97b81b9af62048bb6df3c9bf0ab1d8e5e29aa627cf84134b0bffc4de71c8ca2c",
     "release.ps1": "191a9100e83e6eb339903e2124a172da2985bfe51cee98ac812e3f6bf04e3085"
   }
 }

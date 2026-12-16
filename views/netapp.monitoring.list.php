@@ -37,7 +37,7 @@ $filter_grid = (new CFormGrid())->addItem([
 		'name' => 'filter_groupids[]', 'object_name' => 'hostGroup', 'data' => $groups,
 		'popup' => ['parameters' => [
 			'srctbl' => 'host_groups', 'srcfld1' => 'groupid', 'dstfrm' => 'zbx_filter',
-			'dstfld1' => 'filter_groupids_', 'with_monitored_items' => true
+			'dstfld1' => 'filter_groupids_'
 		]]
 	]))->setWidth(ZBX_TEXTAREA_FILTER_STANDARD_WIDTH))
 ]);
