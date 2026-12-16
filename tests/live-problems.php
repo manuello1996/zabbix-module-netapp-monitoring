@@ -94,7 +94,7 @@ try {
 		'host' => ['hostid' => $hostid], 'snapshot' => ['problems_available' => true],
 		'problem_widget' => $widget, 'search' => ''
 	]);
-	if ($widget['problems'] && strpos($rendered, 'class="table-paging"') === false) {
+	if ($widget['problems'] && strpos($rendered, 'class="'.(defined('ZBX_STYLE_PAGER') ? ZBX_STYLE_PAGER : ZBX_STYLE_TABLE_PAGING).'"') === false) {
 		throw new RuntimeException('Native Problems table navigation is missing.');
 	}
 	$filtered = Modules\NetAppMonitoring\Includes\NetAppProblems::data($hostid, 'NO_MATCH_NETAPP_TEST_9d21');

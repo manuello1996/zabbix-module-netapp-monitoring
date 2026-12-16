@@ -1,11 +1,11 @@
 <?php
 /**
- * Render against genuine Zabbix 7.0 HTML classes, without a database/session.
+ * Render against genuine Zabbix 7.0 or 8.0 HTML classes, without a database/session.
  * Run: php tests/views-smoke.php /path/to/zabbix/ui [optional-output-directory]
  */
 $zabbix = $argv[1] ?? getenv('ZABBIX_UI_PATH');
 if (!$zabbix || !is_file($zabbix.'/include/defines.inc.php')) {
-	fwrite(STDERR, "Provide a Zabbix 7.0 ui directory as argument or ZABBIX_UI_PATH.\n");
+	fwrite(STDERR, "Provide a Zabbix 7.0 or 8.0 ui directory as argument or ZABBIX_UI_PATH.\n");
 	exit(2);
 }
 set_error_handler(static function ($severity, $message, $file, $line) {
@@ -32,9 +32,15 @@ class CSettingsHelper {
 	public static function get($setting) { return $setting === self::SEARCH_LIMIT ? 1000 : $setting; }
 	public const SEARCH_LIMIT = 'search_limit';
 }
+function makePageFooter() { return new CDiv(); }
+$working_directory = getcwd();
+$zabbix = realpath($zabbix);
+chdir($zabbix);
+$ZBX_FEATURE_FLAGS = ['banners_enabled' => false];
 require $zabbix.'/include/defines.inc.php';
 require $zabbix.'/include/translateDefines.inc.php';
 require $zabbix.'/include/js.inc.php';
+define('NATIVE_PAGER_CLASS', 'class="'.(defined('ZBX_STYLE_PAGER') ? ZBX_STYLE_PAGER : ZBX_STYLE_TABLE_PAGING).'"');
 // Exercise Zabbix's actual sorting helper without loading unrelated application functions.
 preg_match('/^function make_sorting_header\(.*?^}/ms', file_get_contents($zabbix.'/include/func.inc.php'), $sorting_helper);
 eval($sorting_helper[0]);
@@ -71,7 +77,7 @@ class NetAppViewHarness extends CView {
 	}
 }
 function render(string $name, array $data): string {
-	CWebUser::$data = ['userid' => '1', 'rows_per_page' => $data['per_page'] ?? 50];
+	CWebUser::$data = ['userid' => '1', 'username' => 'fixture', 'debug_mode' => 0, 'rows_per_page' => $data['per_page'] ?? 50];
 	$view = new NetAppViewHarness();
 	$shell = $view->render($name, $data);
 	if (in_array($name, ['netapp.monitoring.list', 'netapp.monitoring.view'], true)) {
@@ -173,7 +179,7 @@ foreach (['overview', 'nodes', 'svms', 'volumes', 'luns', 'ethernet', 'fc', 'har
 	check(strpos($html, '9.16') !== false, "$tab preserves ONTAP version string");
 	check(strpos($html, 'Latest sample') === false, "$tab omits latest sample from the top bar");
 	if (in_array($tab, ['nodes', 'svms', 'volumes', 'luns', 'ethernet', 'fc', 'hardware'], true)) {
-		check(strpos($html, 'class="table-paging"') !== false, "$tab uses the native table pager");
+		check(strpos($html, NATIVE_PAGER_CLASS) !== false, "$tab uses the native table pager");
 	}
 	$outputs[$tab] = $html;
 }
@@ -193,7 +199,7 @@ $pager_table = static function (array $data): string {
 		));
 };
 $paged_html = $pager_table($paged);
-check(strpos($paged_html, 'class="table-paging"') !== false, 'Problems uses native Zabbix pager styling');
+check(strpos($paged_html, NATIVE_PAGER_CLASS) !== false, 'Problems uses native Zabbix pager styling');
 check(strpos($paged_html, 'Displaying 1 to 10 of 12 found') !== false, 'Native pager displays the matching result range');
 check(strpos($paged_html, 'Go to next page, 2') !== false, 'Native pager includes next-page arrow');
 check(strpos($paged_html, 'search=disk&amp;page=2') !== false, 'Native pager retains the active search');
@@ -272,14 +278,14 @@ $unavailable_counters = (string) Modules\NetAppMonitoring\Includes\NetAppRendere
 check(substr_count($unavailable_counters, 'Unavailable') === 3, 'Failed inventory counters remain explicitly unavailable');
 foreach (['netapp.monitoring.list', 'netapp.monitoring.view'] as $view_name) {
 	foreach (['multilineinput.js', 'items.js', 'class.tagfilteritem.js'] as $dependency) {
-		check(isset(NetAppViewHarness::$scripts[$view_name][$dependency]),
-			$view_name.' loads native item dialog dependency '.$dependency);
+		check(isset(NetAppViewHarness::$scripts[$view_name][$dependency]) === ((int) ZABBIX_VERSION < 8),
+			$view_name.' requests only missing item dialog dependencies for '.$dependency);
 	}
 }
 check(strpos($outputs['list'], '<script>') === false, 'List escapes hostile host/search');
 check(strpos($outputs['list'], 'Fixture inventory notes') !== false, 'List displays inventory notes');
 check(strpos($outputs['list'], 'Go to next page, 2') !== false, 'List has native next page link');
-check(strpos($outputs['list'], 'class="table-paging"') !== false, 'Host list uses the native table pager');
+check(strpos($outputs['list'], NATIVE_PAGER_CLASS) !== false, 'Host list uses the native table pager');
 check(strpos($outputs['list'], 'data-netapp-list-filter="1"') !== false, 'Main filter uses native CFilter with live search hook');
 check(strpos($outputs['list'], 'filter_groupids[]') !== false, 'Native group multiselect is available');
 check(strpos($outputs['list'], 'data-netapp-host-link="1"') !== false && strpos($outputs['list'], 'data-menu-popup=') !== false,
@@ -513,7 +519,7 @@ check(strpos($fragment['html'], 'id="netapp-search-results"') !== false
 	&& strpos($fragment['html'], 'id="netapp-host-summary"') !== false,
 	'Lightweight response contains a coherent result and host-status snapshot');
 check(strpos($fragment['html'], '<main>') === false
-	&& strpos($fragment['html'], 'class="table-paging"') !== false,
+	&& strpos($fragment['html'], NATIVE_PAGER_CLASS) !== false,
 	'Lightweight response omits the full page while retaining native pagination');
 $original_get = $_GET;
 $_GET = ['action' => 'netapp.monitoring.search', 'hostid' => '20', 'tab' => 'volumes', 'search' => 'latency'];
@@ -528,6 +534,7 @@ check(strpos($menu, 'search=prod') !== false && strpos($menu, 'page=2') !== fals
 	'Deferred item-menu return URLs preserve the active filters and page');
 $_GET = $original_get;
 
+chdir($working_directory);
 if (isset($argv[2])) {
 	if (!is_dir($argv[2])) { mkdir($argv[2], 0777, true); }
 	foreach ($outputs as $name => $html) {
